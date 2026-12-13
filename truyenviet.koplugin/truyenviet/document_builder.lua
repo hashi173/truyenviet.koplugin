@@ -35,7 +35,10 @@ end
 
 function DocumentBuilder:getTempPath(source, story, chapter)
     if lfs.attributes("/tmp", "mode") == "directory" then
-        local extension = source.kind == "comic" and ".cbz" or ".html"
+        local is_comic = (chapter and chapter.kind == "comic")
+            or (story and story.kind == "comic")
+            or source.kind == "comic"
+        local extension = is_comic and ".cbz" or ".html"
         local key = tostring(chapter.url or chapter.title):gsub("[^%w]", "")
         if #key > 40 then key = key:sub(-40) end
         return "/tmp/truyenviet_read_" .. key .. extension
@@ -48,10 +51,26 @@ function DocumentBuilder:getExistingPath(source, story, chapter)
     if lfs.attributes(path, "mode") == "file" then
         return path
     end
-    
+
     local temp_path = self:getTempPath(source, story, chapter)
     if temp_path and lfs.attributes(temp_path, "mode") == "file" then
         return temp_path
+    end
+
+    if source and source.mixed_kind and (not chapter or chapter.kind ~= "comic") then
+        local alt_chapter = {}
+        for k, v in pairs(chapter or {}) do
+            alt_chapter[k] = v
+        end
+        alt_chapter.kind = "comic"
+        local alt_path = Storage:getChapterPath(source, story, alt_chapter)
+        if lfs.attributes(alt_path, "mode") == "file" then
+            return alt_path
+        end
+        local alt_temp = self:getTempPath(source, story, alt_chapter)
+        if alt_temp and lfs.attributes(alt_temp, "mode") == "file" then
+            return alt_temp
+        end
     end
 end
 
@@ -306,13 +325,18 @@ function DocumentBuilder:build(source, story, chapter, payload, force, is_temp)
     if type(payload) == "string" then
         payload = { content = payload }
     end
+    local is_comic = source.kind == "comic"
+        or (type(payload) == "table" and (payload.kind == "comic" or (type(payload.images) == "table" and #payload.images > 0)))
+    if is_comic and type(chapter) == "table" then
+        chapter.kind = "comic"
+    end
     if not force then
         local existing = self:getExistingPath(source, story, chapter)
         if existing then
             return existing
         end
     end
-    if source.kind == "comic" then
+    if is_comic then
         return self:buildComic(source, story, chapter, payload, is_temp)
     end
     return self:buildText(source, story, chapter, payload, is_temp)

@@ -16,6 +16,7 @@ local BUILTIN_SOURCES = {
     require("truyenviet/sources/dualeotruyenfull"),
     require("truyenviet/sources/truyenc"),
     require("truyenviet/sources/xtruyen"),
+    require("truyenviet/sources/truyengay"),
 }
 
 local SOURCES_BY_ID = {}

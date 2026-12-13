@@ -90,5 +90,6 @@ Full live run via `tools/source_audit.lua` (`AUDIT_QUERY="tiên"`, KOReader LuaJ
 | dualeotruyenfull | on | `https://dualeotruyenfull.net` | OK 10 | OK 10 | OK | OK 30/7tr | OK 4612 chars | OK webp 13908B | Working (eliminated 2 redundant HTTP requests per story page, fixed `uk-pagination` maxPage) |
 | truyenc | on | `https://truyenc.com` | OK 24 (4tr) | OK 20 (`/?s=`) | OK | OK 51 | OK 21268 chars | FAIL (HTTP 525) | Working (fixed `/?s=` search, `?page=N` pagination, filtered duplicate `"Đọc truyện"` link, YouTube/Audio embed notice) |
 | xtruyen | on | `https://xtruyen.vn` | OK 20 | OK 24 | OK | OK 10 (`1-to-1m`) / 100/17tr | OK 11168 chars | OK webp 2306B | Working (`ffi/zlib` decode + `/api/api-chapters.php` + EPUB 3 export verified) |
+| truyengay | on | `https://truyengay.net` | OK 20 (35tr) | OK 20 | OK | OK 5 (`ajax/chapters/`) | OK 5659 chars | OK jpg 11272B | Working (`POST .../ajax/chapters/` ascending order, genre & completed pagination, mixed text/comic chapter routing) |
 
 Removed sources per user request: `cbunu`, `giatocvuongtai`, `dtv`, `tve4u`.

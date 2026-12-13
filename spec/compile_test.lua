@@ -20,6 +20,7 @@ local required = {
     "truyenviet/ebook_downloader.lua",
     "truyenviet/gdrive_downloader.lua",
     "truyenviet/sources/xtruyen.lua",
+    "truyenviet/sources/truyengay.lua",
 }
 local found = {}
 for _, path in ipairs(files) do

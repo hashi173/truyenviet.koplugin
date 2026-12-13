@@ -2087,7 +2087,9 @@ function Browser:openChapter(view, page_data, source, chapter, on_return_callbac
             return
         end
 
-        local action = source.kind == "comic" and "Đang tải ảnh và đóng gói CBZ..." or "Đang tạo tệp HTML..."
+        local is_comic = source.kind == "comic"
+            or (type(payload) == "table" and (payload.kind == "comic" or (type(payload.images) == "table" and #payload.images > 0)))
+        local action = is_comic and "Đang tải ảnh và đóng gói CBZ..." or "Đang tạo tệp HTML..."
         local completed, path, build_err = Trapper:dismissableRunInSubprocess(
             function()
                 return Builder:build(source, story, chapter, payload, force, true)

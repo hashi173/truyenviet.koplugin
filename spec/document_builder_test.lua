@@ -158,6 +158,28 @@ assertEqual(
     "Reports that no comic page was downloaded"
 )
 
+-- Mixed-kind text source returning a comic payload must route to buildComic (not buildText).
+local mixed_chapter = { title = "Mixed Comic", url = "https://example.test/mixed-chap" }
+local mixed_path, mixed_err = Builder:build(
+    { kind = "text", mixed_kind = true },
+    story,
+    mixed_chapter,
+    {
+        kind = "comic",
+        images = {
+            { urls = { "https://example.test/mixed.jpg" } },
+        },
+        referer = "https://example.test/",
+    }
+)
+assertEqual(nil, mixed_path, "Mixed-kind text source routes comic payload through buildComic")
+assertEqual("comic", mixed_chapter.kind, "Mixed-kind sets chapter.kind = comic for comic payloads")
+assertEqual(
+    true,
+    tostring(mixed_err):find("Không tải được ảnh trang nào", 1, true) ~= nil,
+    "Mixed-kind comic payload hits comic image error instead of buildText"
+)
+
 os.remove(output_path)
 os.remove(output_path .. ".part")
 

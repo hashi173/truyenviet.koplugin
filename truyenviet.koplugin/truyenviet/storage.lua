@@ -156,13 +156,27 @@ function Storage:getStoryDir(source, story)
 end
 
 function Storage:getChapterPath(source, story, chapter)
-    local extension = source.kind == "comic" and ".cbz" or ".html"
+    local is_comic = (chapter and chapter.kind == "comic")
+        or (story and story.kind == "comic")
+        or source.kind == "comic"
+    local extension = is_comic and ".cbz" or ".html"
     local filename = Util.urlLeaf(chapter.url, Util.safeName(chapter.title, "chapter"))
     return ffiutil.joinPath(self:getStoryDir(source, story), filename .. extension)
 end
 
 function Storage:isDownloaded(source, story, chapter)
-    return lfs.attributes(self:getChapterPath(source, story, chapter), "mode") == "file"
+    if lfs.attributes(self:getChapterPath(source, story, chapter), "mode") == "file" then
+        return true
+    end
+    if source and source.mixed_kind and (not chapter or chapter.kind ~= "comic") then
+        local alt_chapter = {}
+        for k, v in pairs(chapter or {}) do
+            alt_chapter[k] = v
+        end
+        alt_chapter.kind = "comic"
+        return lfs.attributes(self:getChapterPath(source, story, alt_chapter), "mode") == "file"
+    end
+    return false
 end
 
 function Storage:removeDownload(source, story, chapter)

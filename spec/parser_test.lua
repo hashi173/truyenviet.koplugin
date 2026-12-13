@@ -989,7 +989,134 @@ local ranked = SearchService:search("pham nhan", {
 assertEqual("Phàm Nhân", ranked[1].title, "Search ranks exact title first")
 assertEqual(8, #Util.stableHash("https://example.com/cover.webp"), "Cover cache hash")
 
-assertEqual(13, #SourceRegistry:listAll(), "Registry includes all 13 active built-in sources")
+-- TruyenGay (truyengay.net)
+local TruyenGay = require("truyenviet/sources/truyengay")
+local tg_detail_listing_html = [[
+  <div class="main-col-inner">
+    <div class="h4"><i class="icon ion-ios-star"></i> Có 335 Truyện </div>
+    <div class="page-item-detail text">
+      <div class="item-thumb">
+        <a href="https://truyengay.net/truyen/demo-dam-my/" title="Demo Đam Mỹ">
+          <img width="110" height="150"
+               src="https://truyengay.net/wp-content/uploads/demo-110x150.jpg"
+               srcset="https://truyengay.net/wp-content/uploads/demo-110x150.jpg 110w, https://truyengay.net/wp-content/uploads/demo-175x238.jpg 175w">
+        </a>
+      </div>
+      <div class="item-summary">
+        <div class="post-title font-title">
+          <h3 class="h5"><a href="https://truyengay.net/truyen/demo-dam-my/">Demo Đam Mỹ</a></h3>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="sidebar-col">
+    <div class="page-item-detail">
+      <h3 class="h5"><a href="https://truyengay.net/truyen/sidebar-truyen/">Sidebar Truyện</a></h3>
+    </div>
+  </div>
+  <a href="https://truyengay.net/the-loai/truyen-dam-my/">Truyện Đam Mỹ</a>
+]]
+local tg_detail_listing = TruyenGay:parseListing(tg_detail_listing_html, 1)
+assertEqual(1, #tg_detail_listing.stories, "TruyenGay detail listing scopes out sidebar")
+assertEqual("Demo Đam Mỹ", tg_detail_listing.stories[1].title, "TruyenGay detail title")
+assertEqual(
+    "https://truyengay.net/wp-content/uploads/demo-175x238.jpg",
+    tg_detail_listing.stories[1].cover_url,
+    "TruyenGay picks widest cover from srcset"
+)
+assertEqual(17, tg_detail_listing.total_pages, "TruyenGay calculates total_pages from 335 stories / 20")
+assertEqual("Tất cả truyện mới", tg_detail_listing.genres[1].name, "TruyenGay prepends all-stories entry")
+assertEqual("Truyện Đam Mỹ", tg_detail_listing.genres[2].name, "TruyenGay includes site genre")
+
+local tg_tabs_listing_html = [[
+  <h1 class="h4"><i class="icon ion-ios-star"></i> 692 results for "" </h1>
+  <div class="row c-tabs-item__content">
+    <div class="tab-thumb">
+      <a href="https://truyengay.net/truyen/hoan-thanh-1/"><img src="https://truyengay.net/wp-content/uploads/full-193x278.jpg"></a>
+    </div>
+    <div class="tab-summary">
+      <div class="post-title"><h3 class="h4"><a href="https://truyengay.net/truyen/hoan-thanh-1/">Hoàn Thành 1</a></h3></div>
+    </div>
+  </div>
+]]
+local tg_tabs_listing = TruyenGay:parseListing(tg_tabs_listing_html, 1)
+assertEqual(1, #tg_tabs_listing.stories, "TruyenGay parses c-tabs-item__content cards")
+assertEqual("https://truyengay.net/wp-content/uploads/full-193x278.jpg", tg_tabs_listing.stories[1].cover_url, "TruyenGay c-tabs cover")
+assertEqual(35, tg_tabs_listing.total_pages, "TruyenGay completed listing computes 35 pages from 692 results")
+
+local tg_search_url
+Http.get = function(_, url)
+    tg_search_url = url
+    return tg_tabs_listing_html
+end
+local tg_found = TruyenGay:search("dam my")
+assertContains(tg_search_url, "/?s=dam+my&post_type=wp-manga", "TruyenGay search URL encodes + and post_type")
+assertEqual(1, #tg_found, "TruyenGay search returns results")
+Http.get = nil
+
+local tg_ajax_called_url
+Http.get = function(_, url)
+    return [[
+      <div class="summary_image"><img src="https://truyengay.net/wp-content/uploads/detail-193x278.jpg"></div>
+      <div class="author-content"><a href="/tac-gia/demo/">Tác Giả TG</a></div>
+      <div class="genres-content"><a href="/the-loai/truyen-dam-my/">Truyện Đam Mỹ</a></div>
+      <div class="post-content_item"><div class="summary-heading"><h5>Tình trạng</h5></div><div class="summary-content">OnGoing</div></div>
+      <div class="summary__content"><p>Giới thiệu Truyện Gay demo.</p></div>
+    ]]
+end
+Http.request = function(_, method, url, body, headers)
+    if method == "POST" then
+        tg_ajax_called_url = url
+        assertEqual("0", headers["Content-Length"], "TruyenGay AJAX POST sets Content-Length: 0")
+        assertEqual("", body, "TruyenGay AJAX POST sends empty string body")
+        return [[
+          <ul>
+            <li class="wp-manga-chapter"><a href="https://truyengay.net/truyen/demo-dam-my/chuong-2/">Chương 2</a><span class="chapter-release-date"><i>8 giờ ago</i></span></li>
+            <li class="wp-manga-chapter"><a href="https://truyengay.net/truyen/demo-dam-my/chuong-1/">Chương 1</a><span class="chapter-release-date"><i>9 giờ ago</i></span></li>
+          </ul>
+        ]]
+    end
+end
+local tg_story = { title = "Demo Đam Mỹ", url = "https://truyengay.net/truyen/demo-dam-my/" }
+local tg_page = assert(TruyenGay:getStoryPage(tg_story, 1))
+assertEqual("https://truyengay.net/truyen/demo-dam-my/ajax/chapters/", tg_ajax_called_url, "TruyenGay calls POST ajax/chapters/")
+assertEqual(2, #tg_page.chapters, "TruyenGay AJAX chapter count")
+assertEqual("Chương 1", tg_page.chapters[1].title, "TruyenGay reverses descending AJAX list to ascending reading order")
+assertEqual("Chương 2", tg_page.chapters[2].title, "TruyenGay strips chapter release date from title")
+assertEqual("Tác Giả TG", tg_page.story.details.author, "TruyenGay extracts author")
+assertEqual("Đang ra", tg_page.story.details.status, "TruyenGay normalizes OnGoing status")
+assertContains(tg_page.story.details.description, "Giới thiệu Truyện Gay demo", "TruyenGay extracts description")
+Http.get = nil
+Http.request = nil
+
+local tg_text_chap = assert(TruyenGay:parseChapter([[
+  <ol class="breadcrumb"><li>Home</li><li class="active">Chương 2 - Tiếp nối</li></ol>
+  <a href="https://truyengay.net/truyen/demo-dam-my/chuong-1/" class="btn prev_page">Trước</a>
+  <a href="https://truyengay.net/truyen/demo-dam-my/chuong-3/" class="btn next_page">Sau</a>
+  <div class="reading-content">
+    <div class="text-left"><p>Đoạn một truyện chữ.</p><p>Đoạn hai.</p></div>
+    <div id="text-chapter-toolbar"></div>
+  </div>
+]], tg_page.chapters[2]))
+assertEqual("text", tg_text_chap.kind, "TruyenGay text chapter kind")
+assertEqual("Chương 2 - Tiếp nối", tg_text_chap.title, "TruyenGay chapter title from breadcrumb")
+assertEqual("https://truyengay.net/truyen/demo-dam-my/chuong-1/", tg_text_chap.previous_url, "TruyenGay prev link")
+assertEqual("https://truyengay.net/truyen/demo-dam-my/chuong-3/", tg_text_chap.next_url, "TruyenGay next link")
+assertContains(tg_text_chap.content, "Đoạn một truyện chữ", "TruyenGay text content")
+
+local tg_comic_chap = assert(TruyenGay:parseChapter([[
+  <ol class="breadcrumb"><li class="active">Chương 1</li></ol>
+  <div class="reading-content">
+    <img src="https://img.example/page1.jpg">
+    <img data-src="https://img.example/page2.jpg" src="data:image/gif;base64,abc">
+  </div>
+  <div class="entry-header"></div>
+]], tg_page.chapters[1]))
+assertEqual("comic", tg_comic_chap.kind, "TruyenGay comic chapter detected as kind=comic")
+assertEqual(2, #tg_comic_chap.images, "TruyenGay comic image count")
+assertEqual("https://img.example/page2.jpg", tg_comic_chap.images[2].urls[1], "TruyenGay comic skips data URI placeholder")
+
+assertEqual(14, #SourceRegistry:listAll(), "Registry includes all 14 active built-in sources")
 assertEqual(nil, SourceRegistry:get("cbunu"), "Removed cbunu is not in registry")
 assertEqual(nil, SourceRegistry:get("giatocvuongtai"), "Removed giatocvuongtai is not in registry")
 assertEqual(nil, SourceRegistry:get("dtv"), "Removed dtv is not in registry")
@@ -997,7 +1124,7 @@ assertEqual(nil, SourceRegistry:get("tve4u"), "Removed tve4u is not in registry"
 assertEqual(true, SourceRegistry:isEnabled("dualeo"), "DuaLeo starts enabled")
 assertEqual(true, SourceRegistry:setEnabled("dualeo", false), "DuaLeo can be disabled")
 assertEqual(false, SourceRegistry:isEnabled("dualeo"), "DuaLeo disabled state")
-assertEqual(12, #SourceRegistry:listEnabled(), "Disabled source leaves enabled list")
+assertEqual(13, #SourceRegistry:listEnabled(), "Disabled source leaves enabled list")
 assertEqual(true, SourceRegistry:setEnabled("dualeo", true), "DuaLeo can be enabled again")
 assertEqual(true, SourceRegistry:isEnabled("dualeo"), "DuaLeo enabled state restored")
 

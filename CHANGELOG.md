@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.1.0
+
+- Thêm nguồn mới [Truyện Gay](https://truyengay.net) hỗ trợ duyệt truyện hoàn thành, lọc thể loại, tìm kiếm, lấy mục lục chương qua AJAX đúng thứ tự đọc và đọc cả chương chữ lẫn chương truyện tranh.
+- Hỗ trợ nguồn hỗn hợp chữ + tranh (`mixed_kind`) trong `Storage`, `DocumentBuilder` và `Browser` để lưu `.html` hoặc `.cbz` đúng theo loại chương.
+
 ## 3.0.1
 
 - Cập nhật parser cho metruyenvn, aztruyen, truyenc, giatocvuongtai, và dualeotruyenfull.

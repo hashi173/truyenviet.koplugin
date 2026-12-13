@@ -5,7 +5,7 @@ Plugin KOReader thuần Lua để tìm, đọc và lưu truyện trực tuyến.
 ## Nguồn
 
 - Truyện chữ: [TruyenFull](https://truyenfull.live), [TruyenDich](https://truyendich.us), DocLN,
-  Mizzya, Mê Truyện VN, AzTruyen, DuaLeoTruyenFull, TruyenC và [XTruyện](https://xtruyen.vn).
+  Mizzya, Mê Truyện VN, AzTruyen, DuaLeoTruyenFull, TruyenC, [XTruyện](https://xtruyen.vn) và [Truyện Gay](https://truyengay.net).
 - Truyện tranh: TruyenQQ, [Dưa Leo](https://dualeotruyenbg.com) và Hắc Ám Chi Các.
 - Ebook (tệp gốc EPUB/PDF): Dilib Thư Viện Số.
 
